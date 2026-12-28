@@ -3,6 +3,29 @@ import type { Choice, Level } from './levels'
 
 const layer = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
 
+// 按鈕縮圖要放大的範圍（以 1024x1024 的圖為準）：中心點 x、y 和寬度 w
+const CROP = {
+  眼睛: { x: 508, y: 478, w: 480 },
+  嘴巴: { x: 506, y: 752, w: 340 },
+}
+
+function Thumb({ src, part }: { src: string; part: keyof typeof CROP }) {
+  const { x, y, w } = CROP[part]
+  const scale = 92 / w
+  return (
+    <span style={{ display: 'block', position: 'relative', width: 92, height: 64, overflow: 'hidden', margin: '0 auto' }}>
+      <img
+        src={src}
+        alt=""
+        style={{
+          position: 'absolute', maxWidth: 'none', width: 1024 * scale,
+          left: 46 - x * scale, top: 32 - y * scale,
+        }}
+      />
+    </span>
+  )
+}
+
 type Props = { level: Level; onNext: () => void; isLast: boolean }
 
 export default function PuzzleLevel({ level, onNext, isLast }: Props) {
@@ -20,7 +43,7 @@ export default function PuzzleLevel({ level, onNext, isLast }: Props) {
     setResult(ok ? 'correct' : 'wrong')
   }
 
-  function row(title: string, list: Choice[], selected: Choice | null, set: (c: Choice) => void) {
+  function row(title: keyof typeof CROP, list: Choice[], selected: Choice | null, set: (c: Choice) => void) {
     return (
       <div>
         <p>{title}</p>
@@ -33,12 +56,12 @@ export default function PuzzleLevel({ level, onNext, isLast }: Props) {
               disabled={result === 'correct'}
               onClick={() => choose(set, c)}
               style={{
-                width: 88, height: 72, fontSize: 24, borderRadius: 12,
+                width: 100, height: 72, padding: 0, fontSize: 24, borderRadius: 12,
                 background: '#fff', color: '#222',
                 border: selected?.id === c.id ? '4px solid #f59e0b' : '2px solid #ccc',
               }}
             >
-              {c.image ? <img src={c.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : c.symbol}
+              {c.image ? <Thumb src={c.image} part={title} /> : c.symbol}
             </button>
           ))}
         </div>
@@ -62,10 +85,10 @@ export default function PuzzleLevel({ level, onNext, isLast }: Props) {
         {level.faceImage && <img src={level.faceImage} alt="臉" style={layer} />}
         {eyes && (eyes.image
           ? <img src={eyes.image} alt="" style={layer} />
-          : <span style={{ position: 'absolute', top: 60, left: 0, right: 0 }}>{eyes.symbol}</span>)}
+          : <span style={{ position: 'absolute', top: 82, left: 0, right: 0 }}>{eyes.symbol}</span>)}
         {mouth && (mouth.image
           ? <img src={mouth.image} alt="" style={layer} />
-          : <span style={{ position: 'absolute', top: 140, left: 0, right: 0 }}>{mouth.symbol}</span>)}
+          : <span style={{ position: 'absolute', top: 145, left: 0, right: 0 }}>{mouth.symbol}</span>)}
       </div>
 
       {row('眼睛', level.eyes, eyes, setEyes)}

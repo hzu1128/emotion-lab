@@ -18,19 +18,19 @@ export type Level = {
 
 // 素材路徑只要在這裡改一次，每一關都會套用
 const eyes: Record<string, Choice> = {
-  happy: { id: 'happy', symbol: '^ ^' },
-  sad: { id: 'sad', symbol: '╥ ╥' },
-  angry: { id: 'angry', symbol: '＼ ／' },
-  disgust: { id: 'disgust', symbol: '－ －' },
-  fear: { id: 'fear', symbol: '◎ ◎' },
+  happy: { id: 'happy', symbol: '^ ^', image: '/images/eyes_happy.png' },
+  sad: { id: 'sad', symbol: '╥ ╥', image: '/images/eyes_sad.png' },
+  angry: { id: 'angry', symbol: '＼ ／', image: '/images/eyes_angry.png' },
+  disgust: { id: 'disgust', symbol: '－ －', image: '/images/eyes_disgust.png' },
+  fear: { id: 'fear', symbol: '◎ ◎', image: '/images/eyes_fear.png' },
 }
 
 const mouths: Record<string, Choice> = {
-  happy: { id: 'happy', symbol: '‿' },
-  sad: { id: 'sad', symbol: '︵' },
-  angry: { id: 'angry', symbol: '皿' },
-  disgust: { id: 'disgust', symbol: '～' },
-  fear: { id: 'fear', symbol: '○' },
+  happy: { id: 'happy', symbol: '‿', image: '/images/mouth_happy.png' },
+  sad: { id: 'sad', symbol: '︵', image: '/images/mouth_sad.png' },
+  angry: { id: 'angry', symbol: '皿', image: '/images/mouth_angry.png' },
+  disgust: { id: 'disgust', symbol: '～', image: '/images/mouth_disgust.png' },
+  fear: { id: 'fear', symbol: '○', image: '/images/mouth_fear.png' },
 }
 
 // order 是選項由左到右的順序
@@ -40,6 +40,8 @@ function make(
 ): Level {
   return {
     id, emotion, story, hint,
+    faceImage: '/images/face.png',
+    sceneImage: `/images/scene_0${id}.png`,
     eyes: eyeOrder.map((k) => eyes[k]),
     mouths: mouthOrder.map((k) => mouths[k]),
     answer: { eyes: answer, mouth: answer },
