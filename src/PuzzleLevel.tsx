@@ -3,7 +3,9 @@ import type { Choice, Level } from './levels'
 
 const layer = { position: 'absolute', inset: 0, width: '100%', height: '100%' } as const
 
-export default function PuzzleLevel({ level }: { level: Level }) {
+type Props = { level: Level; onNext: () => void; isLast: boolean }
+
+export default function PuzzleLevel({ level, onNext, isLast }: Props) {
   const [eyes, setEyes] = useState<Choice | null>(null)
   const [mouth, setMouth] = useState<Choice | null>(null)
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null)
@@ -78,9 +80,15 @@ export default function PuzzleLevel({ level }: { level: Level }) {
       </button>
 
       <p role="status" style={{ fontSize: 22 }}>
-        {result === 'correct' && '⭐ 答對了！你拼出開心的表情了'}
+        {result === 'correct' && `⭐ 答對了！你拼出${level.emotion}的表情了`}
         {result === 'wrong' && `再試一次！${level.hint}`}
       </p>
+
+      {result === 'correct' && (
+        <button onClick={onNext} style={{ fontSize: 20, padding: '12px 40px' }}>
+          {isLast ? '看成績' : '下一關'}
+        </button>
+      )}
     </section>
   )
 }
