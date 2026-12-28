@@ -6,6 +6,8 @@ const WATCH = [
   'mouthSmileLeft', 'mouthSmileRight',
   'mouthFrownLeft', 'mouthFrownRight',
   'browDownLeft', 'browDownRight',
+  'browInnerUp', 'mouthShrugLower', 
+  'mouthPucker',
 ]
 
 export default function App() {
