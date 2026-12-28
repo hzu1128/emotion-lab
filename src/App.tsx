@@ -1,122 +1,95 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from 'react'
+import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
 
-function App() {
-  const [count, setCount] = useState(0)
+// 想觀察的表情數值
+const WATCH = [
+  'mouthSmileLeft', 'mouthSmileRight',
+  'mouthFrownLeft', 'mouthFrownRight',
+  'browDownLeft', 'browDownRight',
+]
+
+export default function App() {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const frameRef = useRef(0)
+  const streamRef = useRef<MediaStream | null>(null)
+  const landmarkerRef = useRef<FaceLandmarker | null>(null)
+  const [status, setStatus] = useState('按按鈕開啟相機')
+  const [started, setStarted] = useState(false)
+  const [scores, setScores] = useState<Record<string, number>>({})
+
+  // 離開頁面時關閉相機和模型
+  useEffect(() => () => {
+    cancelAnimationFrame(frameRef.current)
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    landmarkerRef.current?.close()
+  }, [])
+
+  async function start() {
+    setStarted(true)
+    try {
+      setStatus('開啟相機中')
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user' },
+        audio: false,
+      })
+      streamRef.current = stream
+      const video = videoRef.current!
+      video.srcObject = stream
+      await video.play()
+
+      setStatus('載入模型中')
+      const fileset = await FilesetResolver.forVisionTasks('/wasm')
+      const landmarker = await FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: '/face_landmarker.task' },
+        runningMode: 'VIDEO',
+        numFaces: 1,
+        outputFaceBlendshapes: true, // 沒開就拿不到表情分數
+      })
+      landmarkerRef.current = landmarker
+
+      let lastTime = -1
+      const loop = () => {
+        if (video.currentTime !== lastTime) {
+          lastTime = video.currentTime
+          const result = landmarker.detectForVideo(video, performance.now())
+          const shapes = result.faceBlendshapes?.[0]?.categories
+          if (shapes) {
+            setScores(Object.fromEntries(shapes.map((c) => [c.categoryName, c.score])))
+            setStatus('偵測中')
+          } else {
+            setScores({})
+            setStatus('沒有看到臉')
+          }
+        }
+        frameRef.current = requestAnimationFrame(loop)
+      }
+      loop()
+    } catch (error) {
+      console.error(error)
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      setStatus(`發生錯誤：${error instanceof Error ? error.message : String(error)}`)
+      setStarted(false)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <main style={{ padding: 16 }}>
+      <h1>表情測試</h1>
+      <button onClick={start} disabled={started} style={{ fontSize: 18, padding: '12px 24px' }}>
+        開啟相機
+      </button>
+      <p>{status}</p>
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        style={{ width: '100%', maxWidth: 360, transform: 'scaleX(-1)' }}
+      />
+      {WATCH.map((name) => (
+        <p key={name}>
+          {name}：{(scores[name] ?? 0).toFixed(2)}
+        </p>
+      ))}
+    </main>
   )
 }
-
-export default App
